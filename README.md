@@ -1,63 +1,159 @@
-# CampusOne – Smart Department Academic Management System with AI Assistant
+CampusOne
+CampusOne is a multi-college campus management platform. A platform owner onboards colleges; each college manages its own departments, courses, subjects, students and faculty; faculty and students use dashboards for attendance, assignments, quizzes, marks, timetable and announcements. Data of one college is isolated from every other college.
 
-Full-stack MERN app: Platform Admin → Colleges → Faculty / Students, with strict college data isolation, JWT auth, role-based authorization, AI assistant, analytics and CSV export.
+Features
+Four roles: platform (super admin), college (college admin), faculty, student
 
-## Structure
-```
-backend/   Express + Mongoose API (config, controllers, models, routes, middleware, utils, uploads, tests)
-frontend/  React + Vite (components, pages, layouts, context, services, hooks, routes, styles)
-```
+Multi-tenant isolation: every record is scoped to its college and checked on every request
 
-## Setup (local)
-Requirements: Node 18+, MongoDB running locally or an Atlas URI.
+Departments, courses, subjects, academic sessions
 
-```bash
-# 1. Backend
+Students and faculty management with Excel template download and bulk import
+
+Attendance (single and bulk), marks and examinations, timetable
+
+Assignments with file upload and student submissions, study notes
+
+Quizzes with auto-scoring (correct answers are never sent to students; one attempt per student)
+
+Announcements, notifications, support tickets, activity logs
+
+Role-based dashboards with charts
+
+Optional AI study assistant for students and faculty (no access to any records)
+
+Password reset by email
+
+Tech Stack
+Backend: Node.js, Express, MongoDB (Mongoose), JWT, bcrypt, Multer, Nodemailer, ExcelJS
+
+Security: Helmet, CORS whitelist, express-rate-limit
+
+Frontend: React (Vite)
+
+Project Structure
+text
+CampusOne/
+  backend/
+    server.js
+    config/            database connection
+    controllers/       auth, people, bulk import, stats, AI, upload, resources
+    middleware/        auth (protect/authorize), error handler
+    models/            Mongoose models
+    routes/            index.js, resources.js, defs.js (generic CRUD definitions)
+    utils/             seed, mailer, logging, helpers
+    tests/             isolation test
+  frontend/
+Getting Started
+Prerequisites
+Node.js 18 or newer
+
+A MongoDB database (local or MongoDB Atlas)
+
+Backend
+bash
 cd backend
-cp .env.example .env      # set MONGO_URI, JWT_SECRET (32+ chars), PLATFORM_EMAIL, PLATFORM_PASSWORD (10+ chars)
 npm install
-npm run seed              # creates the first Platform User (no default credentials exist)
-npm run dev               # http://localhost:5000
+Create backend/.env:
 
-# 2. Frontend (new terminal)
+env
+MONGO_URI=mongodb://localhost:27017/campusone
+JWT_SECRET=replace-with-a-random-string-of-at-least-32-characters
+JWT_EXPIRES_IN=1d
+PORT=5000
+CLIENT_URL=http://localhost:5173
+NODE_ENV=development
+
+# First platform admin (password: minimum 10 characters)
+PLATFORM_EMAIL=admin@example.com
+PLATFORM_PASSWORD=choose-a-strong-password
+PLATFORM_NAME=Platform Admin
+
+# Email (needed for account and password-reset emails)
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
+MAIL_FROM=CampusOne <no-reply@example.com>
+
+# Optional AI assistant
+AI_API_URL=
+AI_API_KEY=
+AI_MODEL=gpt-4o-mini
+Create the platform admin and start the server:
+
+bash
+npm run seed
+npm start
+The API runs on http://localhost:5000. Health check: GET /api/health.
+
+Note: npm run seed does nothing if a platform user with that email already exists. To change the platform email or password, delete the old platform user from the users collection and run the seed again.
+
+Frontend
+bash
 cd frontend
-cp .env.example .env
 npm install
-npm run dev               # http://localhost:5173
-```
+npm run dev
+The app runs on http://localhost:5173.
 
-## First-use flow
-1. Landing page → **User Login** → sign in with the seeded platform account.
-2. **Colleges → Add**: creates the college and its administrator. A temporary password is shown once (and emailed if SMTP is set).
-3. **College Login** (college code + admin email/password) → portal offers *Student Login*, *Faculty Login*, *College Administration*.
-4. As college admin: add Departments → Courses → Faculty → Subjects (assign faculty) → Students.
-5. Faculty: add notes, assignments, quizzes, exams, mark attendance, enter marks. Students: view notes, submit assignments, attempt quizzes, see attendance and marks.
+Roles and Access
+Role	Can do
+platform	Create and manage colleges, view platform-wide stats, announcements and tickets
+college	Manage departments, courses, subjects, students, faculty, timetable; bulk import people
+faculty	Manage assignments, notes, quizzes, exams, marks and attendance for own subjects
+student	View own subjects, submit assignments, attempt quizzes, view own marks and attendance
+Bulk Import (Students and Faculty)
+College admins can download an Excel template from the Students or Faculty page, fill it in, and upload it. Rows are validated and accounts are created in bulk.
 
-## Security design
-- bcrypt (12 rounds) hashing; JWT; passwords/tokens never returned (`select:false` + toJSON stripping).
-- Every request passes `protect` (loads user, checks active user and active college) and per-route role checks.
-- Every query is scoped by `college` from the **token's user**, never from client input. Referenced IDs (department, course, subject, student...) are verified to belong to the same college.
-- Faculty are limited to subjects assigned to them; students to their own course/semester subjects and their own attendance/marks/submissions. Students cannot write marks or attendance.
-- Request bodies are whitelisted per resource; query filters/sort are whitelisted (no operator injection).
-- Rate limits on login, recovery, password change and AI. Helmet, strict CORS, upload type/size whitelist with random filenames.
-- Activity logs for create/update/delete/login. Dashboard numbers come from database aggregation.
+GET /api/students/template, POST /api/students/bulk
 
-## Tests
-`npm start` the API against a **test database**, then:
-```bash
-cd backend && API=http://localhost:5000/api PLATFORM_EMAIL=... PLATFORM_PASSWORD=... npm test
-```
-Checks login, college A/B isolation (read and write), college cannot create colleges, unauthenticated access blocked. Also manually test faculty/student permissions with the UI.
+GET /api/faculty/template, POST /api/faculty/bulk
 
-## AI assistant
-Set `AI_API_URL`, `AI_API_KEY`, `AI_MODEL` (any OpenAI-compatible chat completions API). The model gets no database records, only the user's chat text. If unset or failing, the assistant shows a notice and the rest of the app keeps working.
+Testing
+The isolation test checks that one college cannot see or modify another college's data. It creates new colleges and a department, so run it only against a test database, never production data.
 
-## Deployment
-- **Database**: MongoDB Atlas; set `MONGO_URI`.
-- **Backend** (Render/Railway/VPS): root `backend`, build `npm install`, start `npm start`. Set `NODE_ENV=production`, `JWT_SECRET`, `MONGO_URI`, `CLIENT_URL=https://your-frontend`, SMTP and AI vars. Run `npm run seed` once. Uploads use local disk; on ephemeral hosts attach a persistent disk or swap `uploadController.js` for Cloudinary/S3.
-- **Frontend** (Vercel/Netlify): root `frontend`, build `npm run build`, output `dist`, env `VITE_API_URL=https://your-api/api`. Add an SPA rewrite of all paths to `/index.html`.
-- Serve everything over HTTPS.
+bash
+# terminal 1
+cd backend
+npm start
 
-## Notes / extension points
-- Platform settings page and PDF export are not included; CSV export is on every table.
-- JWT is kept in localStorage for simplicity; for higher security move to httpOnly cookies.
+# terminal 2 (Windows)
+cd backend
+set PLATFORM_EMAIL=admin@example.com
+set "PLATFORM_PASSWORD=your-password"
+npm test
+All checks should print PASS.
+
+Security Notes
+JWT_SECRET must be at least 32 characters or the server will not start
+
+Tokens stop working after a password change
+
+Rate limits on login, password reset, uploads, AI chat and the API overall
+
+Uploads: type whitelist, random file names, 10 MB limit, served as downloads
+
+Stored file links are accepted only if they point to an uploaded file
+
+Login and password inputs are type-checked against NoSQL injection
+
+Errors hide internal details in production
+
+Deployment Checklist
+Set NODE_ENV=production
+
+Use a new, long, random JWT_SECRET
+
+Set CLIENT_URL to your real site address only
+
+Use a separate production database with a strong password and restricted network access
+
+Configure SMTP, otherwise password-reset emails are not sent
+
+Serve the site over HTTPS only
+
+Never commit .env to git
+
+Use a strong, unique password for the platform admin
+
+Do not copy test colleges or users into production
