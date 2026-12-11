@@ -1,0 +1,2 @@
+const {make,ref}=require("./factory");
+module.exports=make('Mark',{college:ref('College',{required:true,index:true}),examination:ref('Examination',{required:true}),subject:ref('Subject',{required:true}),student:ref('User',{required:true}),marks:{type:Number,required:true,min:0},percentage:Number,remarks:{type:String,default:''}},{indexes:[[{examination:1,student:1},{unique:true}],[{student:1}]]});

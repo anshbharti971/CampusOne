@@ -1,0 +1,2 @@
+const {make,ref}=require("./factory");
+module.exports=make('Student',{college:ref('College',{required:true,index:true}),user:ref('User',{required:true,unique:true}),rollNo:{type:String,required:true,trim:true},department:ref('Department',{required:true}),course:ref('Course',{required:true}),semester:{type:Number,required:true,min:1,max:12},section:{type:String,default:''},phone:{type:String,default:''}},{indexes:[[{college:1,rollNo:1},{unique:true}],[{college:1,course:1,semester:1}]]});

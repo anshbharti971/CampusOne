@@ -1,0 +1,2 @@
+const {make,ref}=require("./factory");
+module.exports=make('Department',{college:ref('College',{required:true,index:true}),name:{type:String,required:true,trim:true},code:{type:String,trim:true,default:''},category:{type:String,enum:['','Engineering','Medical','Nursing','Law','Mahavidyalaya'],default:''},hod:{type:String,default:''}},{indexes:[[{college:1,name:1},{unique:true}]]});

@@ -1,0 +1,2 @@
+const {make,ref}=require("./factory");
+module.exports=make('AssignmentSubmission',{college:ref('College',{required:true,index:true}),assignment:ref('Assignment',{required:true}),subject:ref('Subject',{required:true}),student:ref('User',{required:true}),text:{type:String,default:'',maxlength:5000},fileUrl:String,fileName:String,marks:Number,feedback:{type:String,default:''}},{indexes:[[{assignment:1,student:1},{unique:true}]]});

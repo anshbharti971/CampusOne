@@ -1,0 +1,2 @@
+const {make,ref}=require("./factory");
+module.exports=make('Timetable',{college:ref('College',{required:true,index:true}),subject:ref('Subject',{required:true}),day:{type:String,enum:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],required:true},startTime:{type:String,required:true,match:/^\d{2}:\d{2}$/},endTime:{type:String,required:true,match:/^\d{2}:\d{2}$/},room:{type:String,default:''}});

@@ -1,0 +1,2 @@
+const {make,ref}=require("./factory");
+module.exports=make('Quiz',{college:ref('College',{required:true,index:true}),subject:ref('Subject',{required:true}),title:{type:String,required:true,trim:true},duration:{type:Number,default:15,min:1},isPublished:{type:Boolean,default:false},questions:[{question:{type:String,required:true},options:{type:[String],validate:v=>v.length>=2&&v.length<=6},answer:{type:Number,required:true,min:0}}]});
